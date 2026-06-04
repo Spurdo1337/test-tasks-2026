@@ -10,11 +10,9 @@ import psycopg
 from cli import build_parser, validate_paths
 from config import load_settings
 from db.connection import DatabaseConnection
-from exporters.json_exporter import JsonExporter
-from exporters.xml_exporter import XmlExporter
-from models.exceptions import DataFormatError, DataValidationError
-from services.import_service import ImportService
-from services.report_service import ReportService
+from exporters import JsonExporter, XmlExporter
+from models import DataFormatError, DataValidationError
+from services import ImportService, ReportService
 
 OUTPUT_FILES = {
     "rooms_with_student_count": "rooms_student_count",
