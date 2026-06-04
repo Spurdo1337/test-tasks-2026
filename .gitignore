@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+postgres_data/
+output_data/report.json
+output_data/report.xml
