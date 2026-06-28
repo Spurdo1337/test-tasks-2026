@@ -1,4 +1,4 @@
-# LMS Task 5 - Spark
+# Task 5 - Spark
 
 ## Project structure
 
