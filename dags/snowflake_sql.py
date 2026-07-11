@@ -1,0 +1,881 @@
+BOOTSTRAP_STATEMENTS = [
+    """
+    CREATE WAREHOUSE IF NOT EXISTS AIRLINE_DWH_WH
+      WAREHOUSE_SIZE = XSMALL
+      AUTO_SUSPEND = 60
+      AUTO_RESUME = TRUE
+      INITIALLY_SUSPENDED = TRUE
+    """,
+    """
+    CREATE DATABASE IF NOT EXISTS AIRLINE_DWH
+    """,
+    """
+    CREATE SCHEMA IF NOT EXISTS AIRLINE_DWH.BRONZE
+    """,
+    """
+    CREATE SCHEMA IF NOT EXISTS AIRLINE_DWH.SILVER
+    """,
+    """
+    CREATE SCHEMA IF NOT EXISTS AIRLINE_DWH.GOLD
+    """,
+    """
+    CREATE SCHEMA IF NOT EXISTS AIRLINE_DWH.AUDIT
+    """,
+    """
+    CREATE SCHEMA IF NOT EXISTS AIRLINE_DWH.SECURITY
+    """,
+    """
+    CREATE SCHEMA IF NOT EXISTS AIRLINE_DWH.ANALYTICS
+    """,
+    """
+    CREATE OR REPLACE FILE FORMAT AIRLINE_DWH.BRONZE.CSV_FF
+      TYPE = CSV
+      SKIP_HEADER = 1
+      FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+      TRIM_SPACE = TRUE
+      NULL_IF = ('', 'NULL')
+    """,
+    """
+    CREATE OR REPLACE STAGE AIRLINE_DWH.BRONZE.RAW_STAGE
+      FILE_FORMAT = (FORMAT_NAME = 'AIRLINE_DWH.BRONZE.CSV_FF')
+    """,
+    """
+    CREATE OR REPLACE SEQUENCE AIRLINE_DWH.GOLD.SEQ_PASSENGER_SK START = 1 INCREMENT = 1
+    """,
+    """
+    CREATE OR REPLACE SEQUENCE AIRLINE_DWH.GOLD.SEQ_AIRPORT_SK START = 1 INCREMENT = 1
+    """,
+    """
+    CREATE OR REPLACE SEQUENCE AIRLINE_DWH.GOLD.SEQ_PILOT_SK START = 1 INCREMENT = 1
+    """,
+    """
+    CREATE OR REPLACE SEQUENCE AIRLINE_DWH.GOLD.SEQ_DATE_SK START = 1 INCREMENT = 1
+    """,
+    """
+    CREATE OR REPLACE SEQUENCE AIRLINE_DWH.GOLD.SEQ_FACT_SK START = 1 INCREMENT = 1
+    """,
+    """
+    CREATE OR REPLACE TABLE AIRLINE_DWH.BRONZE.RAW_FLIGHTS (
+      PASSENGER_ID STRING,
+      FIRST_NAME STRING,
+      LAST_NAME STRING,
+      GENDER STRING,
+      AGE NUMBER(3,0),
+      NATIONALITY STRING,
+      AIRPORT_NAME STRING,
+      AIRPORT_COUNTRY_CODE STRING,
+      COUNTRY_NAME STRING,
+      AIRPORT_CONTINENT STRING,
+      CONTINENTS STRING,
+      DEPARTURE_DATE STRING,
+      ARRIVAL_AIRPORT STRING,
+      PILOT_NAME STRING,
+      FLIGHT_STATUS STRING,
+      TICKET_TYPE STRING,
+      PASSENGER_STATUS STRING,
+      SOURCE_FILE_NAME STRING,
+      LOADED_AT TIMESTAMP_NTZ,
+      INGESTION_RUN_ID STRING
+    )
+    """,
+    """
+    CREATE OR REPLACE TABLE AIRLINE_DWH.SILVER.STG_FLIGHTS (
+      PASSENGER_ID STRING,
+      FIRST_NAME STRING,
+      LAST_NAME STRING,
+      GENDER STRING,
+      AGE NUMBER(3,0),
+      AGE_GROUP STRING,
+      NATIONALITY STRING,
+      AIRPORT_NAME STRING,
+      AIRPORT_COUNTRY_CODE STRING,
+      COUNTRY_NAME STRING,
+      AIRPORT_CONTINENT STRING,
+      CONTINENTS STRING,
+      DEPARTURE_DATE DATE,
+      ARRIVAL_AIRPORT STRING,
+      PILOT_NAME STRING,
+      FLIGHT_STATUS STRING,
+      TICKET_TYPE STRING,
+      PASSENGER_STATUS STRING,
+      SOURCE_FILE_NAME STRING,
+      LOADED_AT TIMESTAMP_NTZ,
+      TRANSFORMED_AT TIMESTAMP_NTZ
+    )
+    """,
+    """
+    CREATE OR REPLACE TABLE AIRLINE_DWH.GOLD.DIM_PASSENGER (
+      PASSENGER_SK NUMBER(38,0),
+      PASSENGER_ID STRING,
+      FIRST_NAME STRING,
+      LAST_NAME STRING,
+      GENDER STRING,
+      AGE NUMBER(3,0),
+      AGE_GROUP STRING,
+      NATIONALITY STRING,
+      CREATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+      UPDATED_AT TIMESTAMP_NTZ
+    )
+    """,
+    """
+    CREATE OR REPLACE TABLE AIRLINE_DWH.GOLD.DIM_AIRPORT (
+      AIRPORT_SK NUMBER(38,0),
+      AIRPORT_NAME STRING,
+      AIRPORT_COUNTRY_CODE STRING,
+      COUNTRY_NAME STRING,
+      AIRPORT_CONTINENT STRING,
+      CONTINENTS STRING,
+      CREATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+      UPDATED_AT TIMESTAMP_NTZ
+    )
+    """,
+    """
+    CREATE OR REPLACE TABLE AIRLINE_DWH.GOLD.DIM_PILOT (
+      PILOT_SK NUMBER(38,0),
+      PILOT_NAME STRING,
+      CREATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+      UPDATED_AT TIMESTAMP_NTZ
+    )
+    """,
+    """
+    CREATE OR REPLACE TABLE AIRLINE_DWH.GOLD.DIM_DATE (
+      DATE_SK NUMBER(38,0),
+      FLIGHT_DATE DATE,
+      CALENDAR_YEAR NUMBER(4,0),
+      CALENDAR_QUARTER NUMBER(1,0),
+      CALENDAR_MONTH NUMBER(2,0),
+      CALENDAR_DAY NUMBER(2,0),
+      DAY_OF_WEEK NUMBER(1,0),
+      WEEK_OF_YEAR NUMBER(2,0),
+      CREATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+      UPDATED_AT TIMESTAMP_NTZ
+    )
+    """,
+    """
+    CREATE OR REPLACE TABLE AIRLINE_DWH.GOLD.FACT_FLIGHTS (
+      FACT_FLIGHT_SK NUMBER(38,0),
+      PASSENGER_SK NUMBER(38,0),
+      AIRPORT_SK NUMBER(38,0),
+      PILOT_SK NUMBER(38,0),
+      DATE_SK NUMBER(38,0),
+      PASSENGER_ID STRING,
+      DEPARTURE_DATE DATE,
+      ARRIVAL_AIRPORT STRING,
+      COUNTRY_NAME STRING,
+      FLIGHT_STATUS STRING,
+      TICKET_TYPE STRING,
+      PASSENGER_STATUS STRING,
+      SOURCE_FILE_NAME STRING,
+      LOADED_AT TIMESTAMP_NTZ,
+      CREATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+      UPDATED_AT TIMESTAMP_NTZ
+    )
+    """,
+    """
+    CREATE OR REPLACE TABLE AIRLINE_DWH.AUDIT.ETL_AUDIT_LOG (
+      AUDIT_ID NUMBER AUTOINCREMENT START 1 INCREMENT 1,
+      RUN_ID STRING,
+      PROCEDURE_NAME STRING,
+      TARGET_OBJECT STRING,
+      SOURCE_OBJECT STRING,
+      ROWS_INSERTED NUMBER(38,0),
+      ROWS_UPDATED NUMBER(38,0),
+      ROWS_DELETED NUMBER(38,0),
+      ROWS_AFFECTED NUMBER(38,0),
+      STATUS STRING,
+      DETAILS STRING,
+      EXECUTED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+    )
+    """,
+    """
+    CREATE OR REPLACE TABLE AIRLINE_DWH.SECURITY.ALLOWED_COUNTRY_ROLES (
+      ROLE_NAME STRING,
+      ALLOWED_COUNTRY_NAME STRING
+    )
+    """,
+    """
+    INSERT INTO AIRLINE_DWH.SECURITY.ALLOWED_COUNTRY_ROLES (ROLE_NAME, ALLOWED_COUNTRY_NAME)
+    SELECT * FROM VALUES
+      ('PUBLIC', 'United States'),
+      ('PUBLIC', 'Canada'),
+      ('PUBLIC', 'United Kingdom')
+    """,
+    """
+    CREATE OR REPLACE STREAM AIRLINE_DWH.BRONZE.RAW_FLIGHTS_STREAM
+      ON TABLE AIRLINE_DWH.BRONZE.RAW_FLIGHTS
+      APPEND_ONLY = TRUE
+    """,
+    """
+    CREATE OR REPLACE STREAM AIRLINE_DWH.SILVER.STG_FLIGHTS_STREAM
+      ON TABLE AIRLINE_DWH.SILVER.STG_FLIGHTS
+    """,
+    """
+    CREATE OR REPLACE ROW ACCESS POLICY AIRLINE_DWH.SECURITY.RAP_FACT_FLIGHTS_COUNTRY
+      AS (COUNTRY_NAME STRING)
+      RETURNS BOOLEAN ->
+        CURRENT_ROLE() = 'ACCOUNTADMIN'
+        OR EXISTS (
+          SELECT 1
+          FROM AIRLINE_DWH.SECURITY.ALLOWED_COUNTRY_ROLES R
+          WHERE UPPER(R.ROLE_NAME) = UPPER(CURRENT_ROLE())
+            AND UPPER(R.ALLOWED_COUNTRY_NAME) = UPPER(COUNTRY_NAME)
+        )
+    """,
+    """
+    ALTER TABLE AIRLINE_DWH.GOLD.FACT_FLIGHTS
+      ADD ROW ACCESS POLICY AIRLINE_DWH.SECURITY.RAP_FACT_FLIGHTS_COUNTRY
+      ON (COUNTRY_NAME)
+    """,
+    """
+    CREATE OR REPLACE SECURE VIEW AIRLINE_DWH.ANALYTICS.SECURE_FACT_FLIGHTS_V AS
+    SELECT
+      F.FACT_FLIGHT_SK,
+      F.PASSENGER_ID,
+      P.FIRST_NAME,
+      P.LAST_NAME,
+      P.GENDER,
+      P.AGE,
+      P.AGE_GROUP,
+      P.NATIONALITY,
+      A.AIRPORT_NAME,
+      A.AIRPORT_COUNTRY_CODE,
+      A.COUNTRY_NAME,
+      A.AIRPORT_CONTINENT,
+      A.CONTINENTS,
+      D.FLIGHT_DATE,
+      D.CALENDAR_YEAR,
+      D.CALENDAR_QUARTER,
+      D.CALENDAR_MONTH,
+      D.CALENDAR_DAY,
+      D.DAY_OF_WEEK,
+      D.WEEK_OF_YEAR,
+      PIL.PILOT_NAME,
+      F.ARRIVAL_AIRPORT,
+      F.FLIGHT_STATUS,
+      F.TICKET_TYPE,
+      F.PASSENGER_STATUS,
+      F.SOURCE_FILE_NAME,
+      F.LOADED_AT
+    FROM AIRLINE_DWH.GOLD.FACT_FLIGHTS F
+    LEFT JOIN AIRLINE_DWH.GOLD.DIM_PASSENGER P ON F.PASSENGER_SK = P.PASSENGER_SK
+    LEFT JOIN AIRLINE_DWH.GOLD.DIM_AIRPORT A ON F.AIRPORT_SK = A.AIRPORT_SK
+    LEFT JOIN AIRLINE_DWH.GOLD.DIM_PILOT PIL ON F.PILOT_SK = PIL.PILOT_SK
+    LEFT JOIN AIRLINE_DWH.GOLD.DIM_DATE D ON F.DATE_SK = D.DATE_SK
+    """,
+    """
+    GRANT SELECT ON VIEW AIRLINE_DWH.ANALYTICS.SECURE_FACT_FLIGHTS_V TO ROLE PUBLIC
+    """,
+    """
+    GRANT USAGE ON WAREHOUSE AIRLINE_DWH_WH TO ROLE PUBLIC
+    """,
+    """
+    GRANT USAGE ON DATABASE AIRLINE_DWH TO ROLE PUBLIC
+    """,
+    """
+    GRANT USAGE ON SCHEMA AIRLINE_DWH.ANALYTICS TO ROLE PUBLIC
+    """,
+]
+
+BRONZE_LOAD_PROC = r'''
+CREATE OR REPLACE PROCEDURE AIRLINE_DWH.BRONZE.SP_LOAD_RAW_FROM_STAGE(P_LOCAL_FILE_NAME STRING)
+RETURNS STRING
+LANGUAGE JAVASCRIPT
+EXECUTE AS OWNER
+AS
+$$
+
+// Uses COPY INTO rather than INSERT ... SELECT: Snowflake keeps a
+// per-table load history (file name + checksum) for 64 days and, by
+// default, skips a file it has already fully loaded (status LOAD_SKIPPED,
+// 0 rows loaded) instead of reloading it, so re-running this procedure
+// with the same unchanged CSV is a safe no-op.
+
+function newUuid() {
+  var rs = snowflake.createStatement({sqlText: 'SELECT UUID_STRING()'}).execute();
+  rs.next();
+  return rs.getColumnValue(1);
+}
+
+function logAudit(inserted, status, details) {
+  var auditSql = `
+    INSERT INTO AIRLINE_DWH.AUDIT.ETL_AUDIT_LOG
+      (RUN_ID, PROCEDURE_NAME, TARGET_OBJECT, SOURCE_OBJECT, ROWS_INSERTED, ROWS_UPDATED, ROWS_DELETED, ROWS_AFFECTED, STATUS, DETAILS)
+    VALUES
+      (?, 'AIRLINE_DWH.BRONZE.SP_LOAD_RAW_FROM_STAGE', 'AIRLINE_DWH.BRONZE.RAW_FLIGHTS', '@AIRLINE_DWH.BRONZE.RAW_STAGE', ?, 0, 0, ?, ?, ?)
+  `;
+  snowflake.createStatement({
+    sqlText: auditSql,
+    binds: [newUuid(), inserted, inserted, status, details]
+  }).execute();
+}
+
+function escapeSqlLiteral(value) {
+  return String(value).replace(/'/g, "''");
+}
+
+var safeFileName = escapeSqlLiteral(P_LOCAL_FILE_NAME);
+var ingestionRunId = newUuid();
+
+var sql = `
+  COPY INTO AIRLINE_DWH.BRONZE.RAW_FLIGHTS (
+    PASSENGER_ID,
+    FIRST_NAME,
+    LAST_NAME,
+    GENDER,
+    AGE,
+    NATIONALITY,
+    AIRPORT_NAME,
+    AIRPORT_COUNTRY_CODE,
+    COUNTRY_NAME,
+    AIRPORT_CONTINENT,
+    CONTINENTS,
+    DEPARTURE_DATE,
+    ARRIVAL_AIRPORT,
+    PILOT_NAME,
+    FLIGHT_STATUS,
+    TICKET_TYPE,
+    PASSENGER_STATUS,
+    SOURCE_FILE_NAME,
+    LOADED_AT,
+    INGESTION_RUN_ID
+  )
+  FROM (
+    SELECT
+      t.$2::STRING,
+      t.$3::STRING,
+      t.$4::STRING,
+      t.$5::STRING,
+      t.$6::NUMBER(3,0),
+      t.$7::STRING,
+      t.$8::STRING,
+      t.$9::STRING,
+      t.$10::STRING,
+      t.$11::STRING,
+      t.$12::STRING,
+      t.$13::STRING,
+      t.$14::STRING,
+      t.$15::STRING,
+      t.$16::STRING,
+      t.$17::STRING,
+      t.$18::STRING,
+      '${safeFileName}'::STRING,
+      CURRENT_TIMESTAMP(),
+      '${ingestionRunId}'
+    FROM @AIRLINE_DWH.BRONZE.RAW_STAGE t
+  )
+  FILES = ('${safeFileName}')
+  FILE_FORMAT = (FORMAT_NAME = 'AIRLINE_DWH.BRONZE.CSV_FF')
+`;
+
+try {
+  var rs = snowflake.createStatement({sqlText: sql}).execute();
+  var totalLoaded = 0;
+  var fileStatuses = [];
+  while (rs.next()) {
+    // COPY INTO result columns: file, status, rows_parsed, rows_loaded, ...
+    fileStatuses.push(rs.getColumnValue(1) + '=' + rs.getColumnValue(2));
+    totalLoaded += Number(rs.getColumnValue(4) || 0);
+  }
+  var details = 'COPY INTO result: ' + fileStatuses.join(', ');
+  logAudit(totalLoaded, 'SUCCESS', details);
+  return 'Bronze COPY INTO finished (' + fileStatuses.join(', ') + '), rows loaded: ' + totalLoaded;
+} catch (err) {
+  logAudit(0, 'FAILED', err.message);
+  throw err;
+}
+$$
+'''
+
+SILVER_PROC = r'''
+CREATE OR REPLACE PROCEDURE AIRLINE_DWH.SILVER.SP_RAW_TO_SILVER()
+RETURNS STRING
+LANGUAGE JAVASCRIPT
+EXECUTE AS OWNER
+AS
+$$
+
+function newUuid() {
+  var rs = snowflake.createStatement({sqlText: 'SELECT UUID_STRING()'}).execute();
+  rs.next();
+  return rs.getColumnValue(1);
+}
+
+function logAudit(inserted, updated, deleted, affected, status, details) {
+  var auditSql = `
+    INSERT INTO AIRLINE_DWH.AUDIT.ETL_AUDIT_LOG
+      (RUN_ID, PROCEDURE_NAME, TARGET_OBJECT, SOURCE_OBJECT, ROWS_INSERTED, ROWS_UPDATED, ROWS_DELETED, ROWS_AFFECTED, STATUS, DETAILS)
+    VALUES
+      (?, 'AIRLINE_DWH.SILVER.SP_RAW_TO_SILVER', 'AIRLINE_DWH.SILVER.STG_FLIGHTS', 'AIRLINE_DWH.BRONZE.RAW_FLIGHTS_STREAM', ?, ?, ?, ?, ?, ?)
+  `;
+  snowflake.createStatement({
+    sqlText: auditSql,
+    binds: [newUuid(), inserted, updated, deleted, affected, status, details]
+  }).execute();
+}
+
+function getDmlCounts(stmt) {
+  var qid = stmt.getQueryId();
+  var rs = snowflake.createStatement({
+    sqlText: "SELECT * FROM TABLE(RESULT_SCAN('" + qid + "'))"
+  }).execute();
+  rs.next();
+
+  var colCount = rs.getColumnCount();
+  var inserted = 0;
+  var updated = 0;
+  var deleted = 0;
+
+  if (colCount >= 1) {
+    inserted = Number(rs.getColumnValue(1) || 0);
+  }
+  if (colCount >= 2) {
+    updated = Number(rs.getColumnValue(2) || 0);
+  }
+  if (colCount >= 3) {
+    deleted = Number(rs.getColumnValue(3) || 0);
+  }
+
+  return {
+    inserted: inserted,
+    updated: updated,
+    deleted: deleted,
+    affected: inserted + updated + deleted
+  };
+}
+
+var sql = `
+  MERGE INTO AIRLINE_DWH.SILVER.STG_FLIGHTS T
+  USING (
+    SELECT
+      PASSENGER_ID,
+      FIRST_NAME,
+      LAST_NAME,
+      GENDER,
+      AGE,
+      CASE
+        WHEN AGE < 18 THEN 'Under 18'
+        WHEN AGE < 30 THEN '18-29'
+        WHEN AGE < 45 THEN '30-44'
+        WHEN AGE < 60 THEN '45-59'
+        ELSE '60+'
+      END AS AGE_GROUP,
+      NATIONALITY,
+      AIRPORT_NAME,
+      AIRPORT_COUNTRY_CODE,
+      COUNTRY_NAME,
+      AIRPORT_CONTINENT,
+      CONTINENTS,
+      TRY_TO_DATE(DEPARTURE_DATE, 'MM/DD/YYYY') AS DEPARTURE_DATE,
+      ARRIVAL_AIRPORT,
+      PILOT_NAME,
+      FLIGHT_STATUS,
+      TICKET_TYPE,
+      PASSENGER_STATUS,
+      SOURCE_FILE_NAME,
+      LOADED_AT,
+      CURRENT_TIMESTAMP() AS TRANSFORMED_AT
+    FROM AIRLINE_DWH.BRONZE.RAW_FLIGHTS_STREAM
+    -- Keeps exactly one row per natural key even if the batch contains
+    -- more than one row for it, so the MERGE below can't fail with
+    -- "duplicate row detected during DML action".
+    QUALIFY ROW_NUMBER() OVER (
+      PARTITION BY PASSENGER_ID, DEPARTURE_DATE, ARRIVAL_AIRPORT
+      ORDER BY LOADED_AT DESC
+    ) = 1
+  ) S
+  ON T.PASSENGER_ID = S.PASSENGER_ID
+     AND T.DEPARTURE_DATE = S.DEPARTURE_DATE
+     AND T.ARRIVAL_AIRPORT = S.ARRIVAL_AIRPORT
+  WHEN MATCHED THEN UPDATE SET
+    FIRST_NAME = S.FIRST_NAME,
+    LAST_NAME = S.LAST_NAME,
+    GENDER = S.GENDER,
+    AGE = S.AGE,
+    AGE_GROUP = S.AGE_GROUP,
+    NATIONALITY = S.NATIONALITY,
+    AIRPORT_NAME = S.AIRPORT_NAME,
+    AIRPORT_COUNTRY_CODE = S.AIRPORT_COUNTRY_CODE,
+    COUNTRY_NAME = S.COUNTRY_NAME,
+    AIRPORT_CONTINENT = S.AIRPORT_CONTINENT,
+    CONTINENTS = S.CONTINENTS,
+    PILOT_NAME = S.PILOT_NAME,
+    FLIGHT_STATUS = S.FLIGHT_STATUS,
+    TICKET_TYPE = S.TICKET_TYPE,
+    PASSENGER_STATUS = S.PASSENGER_STATUS,
+    SOURCE_FILE_NAME = S.SOURCE_FILE_NAME,
+    LOADED_AT = S.LOADED_AT,
+    TRANSFORMED_AT = S.TRANSFORMED_AT
+  WHEN NOT MATCHED THEN INSERT (
+    PASSENGER_ID,
+    FIRST_NAME,
+    LAST_NAME,
+    GENDER,
+    AGE,
+    AGE_GROUP,
+    NATIONALITY,
+    AIRPORT_NAME,
+    AIRPORT_COUNTRY_CODE,
+    COUNTRY_NAME,
+    AIRPORT_CONTINENT,
+    CONTINENTS,
+    DEPARTURE_DATE,
+    ARRIVAL_AIRPORT,
+    PILOT_NAME,
+    FLIGHT_STATUS,
+    TICKET_TYPE,
+    PASSENGER_STATUS,
+    SOURCE_FILE_NAME,
+    LOADED_AT,
+    TRANSFORMED_AT
+  )
+  VALUES (
+    S.PASSENGER_ID,
+    S.FIRST_NAME,
+    S.LAST_NAME,
+    S.GENDER,
+    S.AGE,
+    S.AGE_GROUP,
+    S.NATIONALITY,
+    S.AIRPORT_NAME,
+    S.AIRPORT_COUNTRY_CODE,
+    S.COUNTRY_NAME,
+    S.AIRPORT_CONTINENT,
+    S.CONTINENTS,
+    S.DEPARTURE_DATE,
+    S.ARRIVAL_AIRPORT,
+    S.PILOT_NAME,
+    S.FLIGHT_STATUS,
+    S.TICKET_TYPE,
+    S.PASSENGER_STATUS,
+    S.SOURCE_FILE_NAME,
+    S.LOADED_AT,
+    S.TRANSFORMED_AT
+  )
+`;
+
+var stmt = snowflake.createStatement({sqlText: sql});
+stmt.execute();
+var counts = getDmlCounts(stmt);
+
+logAudit(counts.inserted, counts.updated, counts.deleted, counts.affected, 'SUCCESS', 'Merged the bronze stream into the silver layer.');
+return 'Merged bronze to silver: ' + counts.affected + ' rows affected';
+$$
+'''
+
+GOLD_PROC = r'''
+CREATE OR REPLACE PROCEDURE AIRLINE_DWH.GOLD.SP_SILVER_TO_GOLD()
+RETURNS STRING
+LANGUAGE JAVASCRIPT
+EXECUTE AS OWNER
+AS
+$$
+
+function newUuid() {
+  var rs = snowflake.createStatement({sqlText: 'SELECT UUID_STRING()'}).execute();
+  rs.next();
+  return rs.getColumnValue(1);
+}
+
+function logAudit(procedureName, targetObject, sourceObject, inserted, updated, deleted, status, details) {
+  var affected = inserted + updated + deleted;
+  var auditSql = `
+    INSERT INTO AIRLINE_DWH.AUDIT.ETL_AUDIT_LOG
+      (RUN_ID, PROCEDURE_NAME, TARGET_OBJECT, SOURCE_OBJECT, ROWS_INSERTED, ROWS_UPDATED, ROWS_DELETED, ROWS_AFFECTED, STATUS, DETAILS)
+    VALUES
+      (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+  snowflake.createStatement({
+    sqlText: auditSql,
+    binds: [newUuid(), procedureName, targetObject, sourceObject, inserted, updated, deleted, affected, status, details]
+  }).execute();
+}
+
+function getDmlCounts(stmt) {
+  var qid = stmt.getQueryId();
+  var rs = snowflake.createStatement({
+    sqlText: "SELECT * FROM TABLE(RESULT_SCAN('" + qid + "'))"
+  }).execute();
+  rs.next();
+
+  var colCount = rs.getColumnCount();
+  var inserted = 0;
+  var updated = 0;
+  var deleted = 0;
+
+  if (colCount >= 1) {
+    inserted = Number(rs.getColumnValue(1) || 0);
+  }
+  if (colCount >= 2) {
+    updated = Number(rs.getColumnValue(2) || 0);
+  }
+  if (colCount >= 3) {
+    deleted = Number(rs.getColumnValue(3) || 0);
+  }
+
+  return {
+    inserted: inserted,
+    updated: updated,
+    deleted: deleted,
+    affected: inserted + updated + deleted
+  };
+}
+
+function mergeAndLog(sqlText, procedureName, targetObject, sourceObject, details) {
+  var stmt = snowflake.createStatement({sqlText: sqlText});
+  stmt.execute();
+  var counts = getDmlCounts(stmt);
+
+  logAudit(procedureName, targetObject, sourceObject, counts.inserted, counts.updated, counts.deleted, 'SUCCESS', details);
+  return counts.affected;
+}
+
+snowflake.createStatement({sqlText: "CREATE OR REPLACE TEMP TABLE TMP_SILVER_BATCH AS SELECT * FROM AIRLINE_DWH.SILVER.STG_FLIGHTS_STREAM"}).execute();
+
+var dimPassengerSql = `
+  MERGE INTO AIRLINE_DWH.GOLD.DIM_PASSENGER T
+  USING (
+    SELECT
+      PASSENGER_ID,
+      FIRST_NAME,
+      LAST_NAME,
+      GENDER,
+      AGE,
+      AGE_GROUP,
+      NATIONALITY
+    FROM TMP_SILVER_BATCH
+    QUALIFY ROW_NUMBER() OVER (
+      PARTITION BY PASSENGER_ID ORDER BY TRANSFORMED_AT DESC
+    ) = 1
+  ) S
+  ON T.PASSENGER_ID = S.PASSENGER_ID
+  WHEN MATCHED THEN UPDATE SET
+    FIRST_NAME = S.FIRST_NAME,
+    LAST_NAME = S.LAST_NAME,
+    GENDER = S.GENDER,
+    AGE = S.AGE,
+    AGE_GROUP = S.AGE_GROUP,
+    NATIONALITY = S.NATIONALITY,
+    UPDATED_AT = CURRENT_TIMESTAMP()
+  WHEN NOT MATCHED THEN INSERT (
+    PASSENGER_SK,
+    PASSENGER_ID,
+    FIRST_NAME,
+    LAST_NAME,
+    GENDER,
+    AGE,
+    AGE_GROUP,
+    NATIONALITY
+  )
+  VALUES (
+    AIRLINE_DWH.GOLD.SEQ_PASSENGER_SK.NEXTVAL,
+    S.PASSENGER_ID,
+    S.FIRST_NAME,
+    S.LAST_NAME,
+    S.GENDER,
+    S.AGE,
+    S.AGE_GROUP,
+    S.NATIONALITY
+  )
+`;
+
+var dimAirportSql = `
+  MERGE INTO AIRLINE_DWH.GOLD.DIM_AIRPORT T
+  USING (
+    SELECT
+      AIRPORT_NAME,
+      AIRPORT_COUNTRY_CODE,
+      COUNTRY_NAME,
+      AIRPORT_CONTINENT,
+      CONTINENTS
+    FROM TMP_SILVER_BATCH
+    QUALIFY ROW_NUMBER() OVER (
+      PARTITION BY AIRPORT_NAME, AIRPORT_COUNTRY_CODE ORDER BY TRANSFORMED_AT DESC
+    ) = 1
+  ) S
+  ON T.AIRPORT_NAME = S.AIRPORT_NAME
+     AND T.AIRPORT_COUNTRY_CODE = S.AIRPORT_COUNTRY_CODE
+  WHEN MATCHED THEN UPDATE SET
+    COUNTRY_NAME = S.COUNTRY_NAME,
+    AIRPORT_CONTINENT = S.AIRPORT_CONTINENT,
+    CONTINENTS = S.CONTINENTS,
+    UPDATED_AT = CURRENT_TIMESTAMP()
+  WHEN NOT MATCHED THEN INSERT (
+    AIRPORT_SK,
+    AIRPORT_NAME,
+    AIRPORT_COUNTRY_CODE,
+    COUNTRY_NAME,
+    AIRPORT_CONTINENT,
+    CONTINENTS
+  )
+  VALUES (
+    AIRLINE_DWH.GOLD.SEQ_AIRPORT_SK.NEXTVAL,
+    S.AIRPORT_NAME,
+    S.AIRPORT_COUNTRY_CODE,
+    S.COUNTRY_NAME,
+    S.AIRPORT_CONTINENT,
+    S.CONTINENTS
+  )
+`;
+
+var dimPilotSql = `
+  MERGE INTO AIRLINE_DWH.GOLD.DIM_PILOT T
+  USING (
+    SELECT PILOT_NAME
+    FROM TMP_SILVER_BATCH
+    QUALIFY ROW_NUMBER() OVER (
+      PARTITION BY PILOT_NAME ORDER BY TRANSFORMED_AT DESC
+    ) = 1
+  ) S
+  ON T.PILOT_NAME = S.PILOT_NAME
+  WHEN MATCHED THEN UPDATE SET
+    UPDATED_AT = CURRENT_TIMESTAMP()
+  WHEN NOT MATCHED THEN INSERT (
+    PILOT_SK,
+    PILOT_NAME
+  )
+  VALUES (
+    AIRLINE_DWH.GOLD.SEQ_PILOT_SK.NEXTVAL,
+    S.PILOT_NAME
+  )
+`;
+
+var dimDateSql = `
+  MERGE INTO AIRLINE_DWH.GOLD.DIM_DATE T
+  USING (
+    SELECT
+      DEPARTURE_DATE AS FLIGHT_DATE,
+      YEAR(DEPARTURE_DATE) AS CALENDAR_YEAR,
+      QUARTER(DEPARTURE_DATE) AS CALENDAR_QUARTER,
+      MONTH(DEPARTURE_DATE) AS CALENDAR_MONTH,
+      DAY(DEPARTURE_DATE) AS CALENDAR_DAY,
+      DAYOFWEEK(DEPARTURE_DATE) AS DAY_OF_WEEK,
+      WEEKOFYEAR(DEPARTURE_DATE) AS WEEK_OF_YEAR
+    FROM TMP_SILVER_BATCH
+    QUALIFY ROW_NUMBER() OVER (
+      PARTITION BY DEPARTURE_DATE ORDER BY TRANSFORMED_AT DESC
+    ) = 1
+  ) S
+  ON T.FLIGHT_DATE = S.FLIGHT_DATE
+  WHEN MATCHED THEN UPDATE SET
+    CALENDAR_YEAR = S.CALENDAR_YEAR,
+    CALENDAR_QUARTER = S.CALENDAR_QUARTER,
+    CALENDAR_MONTH = S.CALENDAR_MONTH,
+    CALENDAR_DAY = S.CALENDAR_DAY,
+    DAY_OF_WEEK = S.DAY_OF_WEEK,
+    WEEK_OF_YEAR = S.WEEK_OF_YEAR,
+    UPDATED_AT = CURRENT_TIMESTAMP()
+  WHEN NOT MATCHED THEN INSERT (
+    DATE_SK,
+    FLIGHT_DATE,
+    CALENDAR_YEAR,
+    CALENDAR_QUARTER,
+    CALENDAR_MONTH,
+    CALENDAR_DAY,
+    DAY_OF_WEEK,
+    WEEK_OF_YEAR
+  )
+  VALUES (
+    AIRLINE_DWH.GOLD.SEQ_DATE_SK.NEXTVAL,
+    S.FLIGHT_DATE,
+    S.CALENDAR_YEAR,
+    S.CALENDAR_QUARTER,
+    S.CALENDAR_MONTH,
+    S.CALENDAR_DAY,
+    S.DAY_OF_WEEK,
+    S.WEEK_OF_YEAR
+  )
+`;
+
+var factSql = `
+  MERGE INTO AIRLINE_DWH.GOLD.FACT_FLIGHTS T
+  USING (
+    SELECT
+      P.PASSENGER_SK,
+      A.AIRPORT_SK,
+      PIL.PILOT_SK,
+      D.DATE_SK,
+      S.PASSENGER_ID,
+      S.DEPARTURE_DATE,
+      S.ARRIVAL_AIRPORT,
+      S.COUNTRY_NAME,
+      S.FLIGHT_STATUS,
+      S.TICKET_TYPE,
+      S.PASSENGER_STATUS,
+      S.SOURCE_FILE_NAME,
+      S.LOADED_AT
+    FROM TMP_SILVER_BATCH S
+    LEFT JOIN AIRLINE_DWH.GOLD.DIM_PASSENGER P
+      ON P.PASSENGER_ID = S.PASSENGER_ID
+    LEFT JOIN AIRLINE_DWH.GOLD.DIM_AIRPORT A
+      ON A.AIRPORT_NAME = S.AIRPORT_NAME
+     AND A.AIRPORT_COUNTRY_CODE = S.AIRPORT_COUNTRY_CODE
+    LEFT JOIN AIRLINE_DWH.GOLD.DIM_PILOT PIL
+      ON PIL.PILOT_NAME = S.PILOT_NAME
+    LEFT JOIN AIRLINE_DWH.GOLD.DIM_DATE D
+      ON D.FLIGHT_DATE = S.DEPARTURE_DATE
+    QUALIFY ROW_NUMBER() OVER (
+      PARTITION BY S.PASSENGER_ID, S.DEPARTURE_DATE, S.ARRIVAL_AIRPORT
+      ORDER BY S.LOADED_AT DESC
+    ) = 1
+  ) S
+  ON T.PASSENGER_ID = S.PASSENGER_ID
+     AND T.DEPARTURE_DATE = S.DEPARTURE_DATE
+     AND T.ARRIVAL_AIRPORT = S.ARRIVAL_AIRPORT
+  WHEN MATCHED THEN UPDATE SET
+    PASSENGER_SK = S.PASSENGER_SK,
+    AIRPORT_SK = S.AIRPORT_SK,
+    PILOT_SK = S.PILOT_SK,
+    DATE_SK = S.DATE_SK,
+    COUNTRY_NAME = S.COUNTRY_NAME,
+    FLIGHT_STATUS = S.FLIGHT_STATUS,
+    TICKET_TYPE = S.TICKET_TYPE,
+    PASSENGER_STATUS = S.PASSENGER_STATUS,
+    SOURCE_FILE_NAME = S.SOURCE_FILE_NAME,
+    LOADED_AT = S.LOADED_AT,
+    UPDATED_AT = CURRENT_TIMESTAMP()
+  WHEN NOT MATCHED THEN INSERT (
+    FACT_FLIGHT_SK,
+    PASSENGER_SK,
+    AIRPORT_SK,
+    PILOT_SK,
+    DATE_SK,
+    PASSENGER_ID,
+    DEPARTURE_DATE,
+    ARRIVAL_AIRPORT,
+    COUNTRY_NAME,
+    FLIGHT_STATUS,
+    TICKET_TYPE,
+    PASSENGER_STATUS,
+    SOURCE_FILE_NAME,
+    LOADED_AT
+  )
+  VALUES (
+    AIRLINE_DWH.GOLD.SEQ_FACT_SK.NEXTVAL,
+    S.PASSENGER_SK,
+    S.AIRPORT_SK,
+    S.PILOT_SK,
+    S.DATE_SK,
+    S.PASSENGER_ID,
+    S.DEPARTURE_DATE,
+    S.ARRIVAL_AIRPORT,
+    S.COUNTRY_NAME,
+    S.FLIGHT_STATUS,
+    S.TICKET_TYPE,
+    S.PASSENGER_STATUS,
+    S.SOURCE_FILE_NAME,
+    S.LOADED_AT
+  )
+`;
+
+var total = 0;
+total += mergeAndLog(dimPassengerSql, 'AIRLINE_DWH.GOLD.SP_SILVER_TO_GOLD', 'AIRLINE_DWH.GOLD.DIM_PASSENGER', 'AIRLINE_DWH.SILVER.STG_FLIGHTS_STREAM', 'Upserted passenger dimension rows.');
+total += mergeAndLog(dimAirportSql, 'AIRLINE_DWH.GOLD.SP_SILVER_TO_GOLD', 'AIRLINE_DWH.GOLD.DIM_AIRPORT', 'AIRLINE_DWH.SILVER.STG_FLIGHTS_STREAM', 'Upserted airport dimension rows.');
+total += mergeAndLog(dimPilotSql, 'AIRLINE_DWH.GOLD.SP_SILVER_TO_GOLD', 'AIRLINE_DWH.GOLD.DIM_PILOT', 'AIRLINE_DWH.SILVER.STG_FLIGHTS_STREAM', 'Upserted pilot dimension rows.');
+total += mergeAndLog(dimDateSql, 'AIRLINE_DWH.GOLD.SP_SILVER_TO_GOLD', 'AIRLINE_DWH.GOLD.DIM_DATE', 'AIRLINE_DWH.SILVER.STG_FLIGHTS_STREAM', 'Upserted date dimension rows.');
+total += mergeAndLog(factSql, 'AIRLINE_DWH.GOLD.SP_SILVER_TO_GOLD', 'AIRLINE_DWH.GOLD.FACT_FLIGHTS', 'AIRLINE_DWH.SILVER.STG_FLIGHTS_STREAM', 'Built the fact table from dimension keys.');
+
+return 'Merged silver into gold with ' + total + ' affected rows across dimensions and fact.';
+$$
+'''
+
+
