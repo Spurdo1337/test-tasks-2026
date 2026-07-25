@@ -195,7 +195,7 @@ should return a populated table with no exceptions. The `ADD COLUMN` cell
 is safe to re-run (wrapped in `try/except` since Databricks SQL has no
 `ADD COLUMN IF NOT EXISTS`).
 
-## Screnshots
+## Screenshots
 
 ![Tasks](./screenshots/jobs_and_pipelines_tasks.PNG)
 ![Runs](./screenshots/jobs_and_pipelines_runs.PNG)
